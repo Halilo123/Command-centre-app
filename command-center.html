@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#185FA5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Command Center">
+<title>Command Center</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#ffffff;--bg-secondary:#f5f5f3;--bg-tertiary:#eeece6;
+  --text-primary:#1a1a1a;--text-secondary:#6b6b6b;--text-tertiary:#9a9a9a;
+  --border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.22);
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-text:#27500A;
+  --amber:#854F0B;--amber-bg:#FAEEDA;--amber-text:#633806;
+  --purple-bg:#EEEDFE;--purple-text:#3C3489;
+  --gray-bg:#F1EFE8;--gray-text:#444441;
+  --radius-md:8px;--radius-lg:12px;
+  --nav-h:60px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg-primary:#1c1c1e;--bg-secondary:#2c2c2e;--bg-tertiary:#000000;
+  --text-primary:#f2f2f7;--text-secondary:#aeaeb2;--text-tertiary:#636366;
+  --border:rgba(255,255,255,0.1);--border-strong:rgba(255,255,255,0.2);
+  --blue:#4a9edd;--blue-bg:#0c2d4a;--blue-text:#90c4f0;
+  --green:#6db33f;--green-bg:#1a3010;--green-text:#a8d880;
+  --amber:#d4900a;--amber-bg:#3a2500;--amber-text:#f0c060;
+  --purple-bg:#2a2060;--purple-text:#c0b0ff;
+  --gray-bg:#2c2c2e;--gray-text:#aeaeb2;
+}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg-tertiary);color:var(--text-primary);height:100dvh;max-width:430px;margin:0 auto;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100dvh}
+.header{background:var(--bg-primary);border-bottom:0.5px solid var(--border);padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.header-title{font-size:18px;font-weight:700;letter-spacing:-0.4px}
+.header-sub{font-size:12px;color:var(--text-secondary);margin-top:1px}
+.user-chip{display:flex;align-items:center;gap:6px;background:var(--bg-secondary);border:0.5px solid var(--border);padding:7px 11px;border-radius:var(--radius-md)}
+.user-chip svg{width:15px;height:15px;stroke:var(--text-secondary)}
+.user-chip span{font-size:13px;font-weight:500}
+.pages{flex:1;overflow:hidden}
+.page{display:none;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page.active{display:block}
+.inner{padding:12px 12px 90px}
+.section-label{font-size:11px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.07em;margin:18px 0 8px}
+.card{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:10px}
+
+/* Intentie */
+.intentie-card{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:10px}
+.intentie-prefix{font-size:12px;color:var(--text-secondary);margin-bottom:5px}
+.intentie-display{font-size:15px;font-weight:500;line-height:1.4;color:var(--text-secondary);font-style:italic;min-height:22px}
+.intentie-display.set{color:var(--text-primary);font-style:normal}
+.intentie-row{display:flex;gap:8px;margin-top:10px}
+.intentie-row input{flex:1;font-size:14px;padding:9px 11px;border:0.5px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-secondary);color:var(--text-primary);outline:none}
+.intentie-row input::placeholder{color:var(--text-tertiary)}
+
+/* Stats */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.stat-card{background:var(--bg-secondary);border-radius:var(--radius-md);padding:12px 14px}
+.stat-label{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.stat-val{font-size:24px;font-weight:700}
+
+/* Taken */
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.task-item:last-child{border-bottom:none}
+.task-check{width:22px;height:22px;border:1.5px solid var(--border-strong);border-radius:50%;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all 0.15s}
+.task-check.done{background:var(--blue);border-color:var(--blue)}
+.task-check.done svg{display:block}
+.task-check svg{display:none;width:12px;height:12px;stroke:#fff;stroke-width:3}
+.task-text{font-size:14px;flex:1;line-height:1.4}
+.task-text.done{color:var(--text-tertiary);text-decoration:line-through}
+.task-meta{font-size:11px;color:var(--text-secondary);margin-top:3px;display:flex;align-items:center;gap:5px}
+.pill{display:inline-flex;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.pill-bev{background:var(--blue-bg);color:var(--blue-text)}
+.pill-bode{background:var(--green-bg);color:var(--green-text)}
+.pill-pat{background:var(--amber-bg);color:var(--amber-text)}
+.pill-studie{background:var(--purple-bg);color:var(--purple-text)}
+.pill-prive{background:var(--gray-bg);color:var(--gray-text)}
+.prio-dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
+
+/* UMC groep */
+.umc-group{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);margin-bottom:10px;overflow:hidden}
+.umc-group-header{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:0.5px solid var(--border);background:var(--bg-secondary)}
+.umc-group-title{font-size:13px;font-weight:600}
+.team-section{padding:0 16px}
+.team-divider{display:flex;align-items:center;gap:8px;padding:10px 0 4px}
+.team-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.team-lbl{font-size:11px;font-weight:600;color:var(--text-secondary)}
+.team-line{flex:1;height:0.5px;background:var(--border)}
+.empty-team{font-size:12px;color:var(--text-tertiary);padding:4px 0 10px}
+
+/* Formulier */
+.add-form{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:10px}
+.add-form input[type=text]{width:100%;font-size:14px;padding:9px 11px;border:0.5px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-secondary);color:var(--text-primary);margin-bottom:8px;outline:none}
+.add-form input[type=text]::placeholder{color:var(--text-tertiary)}
+.form-row{display:flex;gap:8px}
+select{font-size:13px;padding:9px 8px;border:0.5px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-secondary);color:var(--text-primary);flex:1;outline:none;-webkit-appearance:none;appearance:none}
+.btn{background:var(--blue);color:#fff;border:none;border-radius:var(--radius-md);padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:active{opacity:0.85}
+.btn-full{width:100%;margin-top:8px;padding:10px}
+
+/* Teams tab */
+.team-card{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:10px}
+.team-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.team-icon{width:38px;height:38px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.team-icon svg{width:20px;height:20px}
+.add-row{display:flex;gap:8px;margin-top:10px}
+.add-row input{flex:1;font-size:13px;padding:8px 10px;border:0.5px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-secondary);color:var(--text-primary);outline:none}
+.add-row input::placeholder{color:var(--text-tertiary)}
+.add-row .btn{padding:8px 13px}
+
+/* Notities */
+textarea{width:100%;min-height:80px;font-size:14px;padding:10px 12px;border:0.5px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-secondary);color:var(--text-primary);font-family:inherit;resize:none;line-height:1.5;outline:none}
+textarea::placeholder{color:var(--text-tertiary)}
+.note-item{padding:10px 0;border-bottom:0.5px solid var(--border);font-size:14px;line-height:1.5}
+.note-item:last-child{border-bottom:none}
+.note-time{font-size:11px;color:var(--text-secondary);margin-top:3px}
+
+/* Chat */
+.chat-wrap{display:flex;flex-direction:column;height:100%}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.msg{margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.bubble{max-width:82%;font-size:14px;line-height:1.5;padding:10px 13px;border-radius:var(--radius-lg)}
+.msg.user .bubble{background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.msg.ai .bubble{background:var(--bg-secondary);border-bottom-left-radius:4px}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue-text);flex-shrink:0}
+.chat-footer{display:flex;gap:8px;padding:10px 12px 14px;border-top:0.5px solid var(--border);flex-shrink:0}
+.chat-footer input{flex:1;font-size:14px;padding:10px 13px;border:0.5px solid var(--border-strong);border-radius:var(--radius-lg);background:var(--bg-secondary);color:var(--text-primary);outline:none}
+.chat-footer input::placeholder{color:var(--text-tertiary)}
+.send-btn{background:var(--blue);color:#fff;border:none;border-radius:var(--radius-lg);width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.send-btn svg{width:18px;height:18px;stroke:#fff;stroke-width:2;fill:none}
+.typing{display:flex;gap:4px;align-items:center;padding:2px 0}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--text-secondary);animation:blink 1.2s infinite}
+.dot:nth-child(2){animation-delay:0.2s}.dot:nth-child(3){animation-delay:0.4s}
+@keyframes blink{0%,80%,100%{opacity:0.2}40%{opacity:1}}
+
+/* NAV */
+.nav{display:flex;align-items:stretch;background:var(--bg-primary);border-top:0.5px solid var(--border);padding-bottom:env(safe-area-inset-bottom);flex-shrink:0;height:var(--nav-h)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--text-secondary);background:none;border:none;cursor:pointer;padding:8px 0;-webkit-tap-highlight-color:transparent;position:relative}
+.nav-btn svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn.active{color:var(--blue)}
+.nav-mic{flex:0 0 64px;display:flex;align-items:center;justify-content:center;padding-bottom:4px}
+.mic-btn{width:48px;height:48px;border-radius:50%;background:var(--blue);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;transition:background 0.2s;margin-top:-14px}
+.mic-btn svg{width:22px;height:22px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.mic-btn.recording{background:#A32D2D;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(162,45,45,0.4)}50%{box-shadow:0 0 0 10px rgba(162,45,45,0)}}
+
+/* Voice bar */
+.voice-bar{position:fixed;bottom:var(--nav-h);left:0;right:0;max-width:430px;margin:0 auto;background:var(--bg-primary);border-top:0.5px solid var(--border);padding:8px 16px;font-size:13px;color:var(--text-secondary);text-align:center;display:none;z-index:50}
+.voice-bar.show{display:block}
+.voice-bar.listening{color:#A32D2D;font-weight:500}
+.voice-bar.processing{color:var(--blue)}
+
+/* Toast */
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--bg-primary);border:0.5px solid var(--border-strong);border-radius:var(--radius-lg);padding:11px 18px;font-size:13px;opacity:0;transition:all 0.25s;z-index:200;max-width:300px;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:#639922;color:var(--green-text)}
+.toast.error{border-color:#E24B4A;color:#A32D2D}
+.onboarding{position:fixed;inset:0;background:var(--bg-tertiary);display:flex;align-items:center;justify-content:center;z-index:999;padding:24px}
+.onboarding-card{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:32px 24px;width:100%;max-width:340px;text-align:center}
+.onboarding-logo{font-size:36px;margin-bottom:16px}
+.onboarding-title{font-size:22px;font-weight:700;margin-bottom:8px;letter-spacing:-0.4px}
+.onboarding-sub{font-size:14px;color:var(--text-secondary);margin-bottom:24px;line-height:1.5}
+.onboarding-input{width:100%;font-size:16px;padding:12px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-secondary);color:var(--text-primary);outline:none;text-align:center;margin-bottom:12px;font-family:inherit}
+.onboarding-input::placeholder{color:var(--text-tertiary)}
+.onboarding-btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:var(--radius-md);padding:13px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+.onboarding-btn:active{opacity:0.85}
+.name-edit{background:none;border:none;cursor:pointer;color:var(--text-secondary);padding:0;display:flex;align-items:center;margin-left:2px}
+.name-edit svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.5;fill:none}
+</style>
+</head>
+<body>
+<div id="onboarding" class="onboarding">
+  <div class="onboarding-card">
+    <div class="onboarding-logo">🏥</div>
+    <div class="onboarding-title">Command Center</div>
+    <div class="onboarding-sub">Jouw persoonlijke dag-app voor werk en studie. Wat is je naam?</div>
+    <input class="onboarding-input" id="onboarding-input" type="text" placeholder="Typ je naam..." maxlength="30" onkeydown="if(event.key==='Enter')finishOnboarding()">
+    <button class="onboarding-btn" onclick="finishOnboarding()">Aan de slag</button>
+  </div>
+</div>
+<div class="app" id="main-app" style="display:none">
+
+<div class="header">
+  <div>
+    <div class="header-title">Command Center</div>
+    <div class="header-sub" id="header-date"></div>
+  </div>
+  <div class="user-chip" onclick="editName()" style="cursor:pointer">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    <span id="user-name-chip">...</span>
+    <svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:var(--text-tertiary);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+  </div>
+</div>
+
+<div class="pages">
+
+<!-- DAG -->
+<div class="page active" id="page-home">
+  <div class="inner">
+    <div class="section-label">Dagintentie</div>
+    <div class="intentie-card">
+      <div class="intentie-prefix">Vandaag focus ik op...</div>
+      <div class="intentie-display" id="intentie-display">Nog niet ingesteld</div>
+      <div class="intentie-row">
+        <input type="text" id="intentie-input" placeholder="Typ je intentie voor vandaag..." onkeydown="if(event.key==='Enter')setIntentie()">
+        <button class="btn" onclick="setIntentie()">Zet</button>
+      </div>
+    </div>
+
+    <div class="section-label">Voortgang</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Open taken</div><div class="stat-val" id="stat-open">0</div></div>
+      <div class="stat-card"><div class="stat-label">Afgerond vandaag</div><div class="stat-val" id="stat-done">0</div></div>
+    </div>
+
+    <div class="section-label">Prioriteiten vandaag</div>
+    <div class="card"><div id="home-tasks"><span style="font-size:13px;color:var(--text-secondary)">Houd de microfoon onderin ingedrukt om taken in te spreken.</span></div></div>
+
+    <div class="section-label">Snelle notitie</div>
+    <div class="card">
+      <textarea id="quick-note-input" placeholder="Schrijf snel iets op..."></textarea>
+      <button class="btn btn-full" onclick="saveQuickNote()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAKEN -->
+<div class="page" id="page-tasks">
+  <div class="inner">
+    <div class="section-label">Nieuwe taak</div>
+    <div class="add-form">
+      <input type="text" id="task-input" placeholder="Taak omschrijving..." onkeydown="if(event.key==='Enter')addTask()">
+      <div class="form-row">
+        <select id="task-tag">
+          <optgroup label="UMC Werk">
+            <option value="bev">Bevoorrading</option>
+            <option value="bode">Bode</option>
+            <option value="pat">Patiëntenvervoer</option>
+          </optgroup>
+          <optgroup label="Overig">
+            <option value="studie">Studie</option>
+            <option value="prive">Privé</option>
+          </optgroup>
+        </select>
+        <select id="task-prio" style="flex:0 0 auto;min-width:88px">
+          <option value="hoog">Hoog</option>
+          <option value="middel">Middel</option>
+          <option value="laag">Laag</option>
+        </select>
+        <button class="btn" onclick="addTask()">Voeg toe</button>
+      </div>
+    </div>
+
+    <div class="umc-group">
+      <div class="umc-group-header">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><rect x="9" y="12" width="6" height="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="10" y1="10" x2="14" y2="10"/></svg>
+        <span class="umc-group-title">UMC Werk</span>
+      </div>
+      <div class="team-section">
+        <div class="team-divider"><div class="team-dot" style="background:#185FA5"></div><span class="team-lbl">Bevoorrading</span><div class="team-line"></div></div>
+        <div id="tasks-bev"><div class="empty-team">Geen taken</div></div>
+        <div class="team-divider"><div class="team-dot" style="background:#3B6D11"></div><span class="team-lbl">Bode</span><div class="team-line"></div></div>
+        <div id="tasks-bode"><div class="empty-team">Geen taken</div></div>
+        <div class="team-divider"><div class="team-dot" style="background:#854F0B"></div><span class="team-lbl">Patiëntenvervoer</span><div class="team-line"></div></div>
+        <div id="tasks-pat"><div class="empty-team">Geen taken</div></div>
+      </div>
+    </div>
+
+    <div class="section-label">Studie</div>
+    <div class="card"><div id="tasks-studie"><span style="font-size:13px;color:var(--text-secondary)">Geen taken.</span></div></div>
+    <div class="section-label">Privé</div>
+    <div class="card"><div id="tasks-prive"><span style="font-size:13px;color:var(--text-secondary)">Geen taken.</span></div></div>
+  </div>
+</div>
+
+<!-- TEAMS -->
+<div class="page" id="page-teams">
+  <div class="inner">
+    <div class="section-label">Jouw teams</div>
+    <div class="team-card">
+      <div class="team-header">
+        <div class="team-icon" style="background:var(--blue-bg)">
+          <svg viewBox="0 0 24 24" stroke="var(--blue)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        </div>
+        <div><div style="font-size:15px;font-weight:600">Team Bevoorrading</div><div style="font-size:12px;color:var(--text-secondary)">Magazijnen & afdelingen</div></div>
+      </div>
+      <div id="team-bev-tasks"><span style="font-size:13px;color:var(--text-secondary)">Geen actiepunten.</span></div>
+      <div class="add-row"><input type="text" placeholder="Actie toevoegen..." id="bev-input" onkeydown="if(event.key==='Enter')addTeamTask('bev')"><button class="btn" onclick="addTeamTask('bev')">+</button></div>
+    </div>
+    <div class="team-card">
+      <div class="team-header">
+        <div class="team-icon" style="background:var(--green-bg)">
+          <svg viewBox="0 0 24 24" stroke="var(--green)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 9v6M9 12h6"/></svg>
+        </div>
+        <div><div style="font-size:15px;font-weight:600">Team Bode</div><div style="font-size:12px;color:var(--text-secondary)">Bloedkweek & medicatietransport</div></div>
+      </div>
+      <div id="team-bode-tasks"><span style="font-size:13px;color:var(--text-secondary)">Geen actiepunten.</span></div>
+      <div class="add-row"><input type="text" placeholder="Actie toevoegen..." id="bode-input" onkeydown="if(event.key==='Enter')addTeamTask('bode')"><button class="btn" onclick="addTeamTask('bode')">+</button></div>
+    </div>
+    <div class="team-card">
+      <div class="team-header">
+        <div class="team-icon" style="background:var(--amber-bg)">
+          <svg viewBox="0 0 24 24" stroke="var(--amber)" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="2"/><path d="M5 20a7 7 0 0 1 14 0"/><path d="M12 8v4"/></svg>
+        </div>
+        <div><div style="font-size:15px;font-weight:600">Team Patiëntenvervoer</div><div style="font-size:12px;color:var(--text-secondary)">Transport patiënten</div></div>
+      </div>
+      <div id="team-pat-tasks"><span style="font-size:13px;color:var(--text-secondary)">Geen actiepunten.</span></div>
+      <div class="add-row"><input type="text" placeholder="Actie toevoegen..." id="pat-input" onkeydown="if(event.key==='Enter')addTeamTask('pat')"><button class="btn" onclick="addTeamTask('pat')">+</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTITIES -->
+<div class="page" id="page-notes">
+  <div class="inner">
+    <div class="section-label">Nieuwe notitie</div>
+    <div class="card">
+      <textarea id="note-input" placeholder="Schrijf hier je notitie..."></textarea>
+      <button class="btn btn-full" onclick="saveNote()">Opslaan</button>
+    </div>
+    <div class="section-label">Opgeslagen</div>
+    <div class="card"><div id="notes-list"><span style="font-size:13px;color:var(--text-secondary)">Nog geen notities.</span></div></div>
+  </div>
+</div>
+
+<!-- AI -->
+<div class="page" id="page-ai">
+  <div class="chat-wrap">
+    <div class="chat-msgs" id="chat-msgs">
+      <div class="msg ai">
+        <div class="avatar">AI</div>
+        <div class="bubble">Hey Sander! Ik ken je situatie als operationeel coördinator bij het UMC Utrecht met drie teams, en dat je daarnaast accountancy studeert. Hoe kan ik je vandaag helpen?</div>
+      </div>
+    </div>
+    <div class="chat-footer">
+      <input type="text" id="chat-input" placeholder="Stel een vraag..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="send-btn" onclick="sendChat()">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Voice bar -->
+<div class="voice-bar" id="voice-bar"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-home" onclick="showPage('home','nav-home')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Dag</span>
+  </button>
+  <button class="nav-btn" id="nav-tasks" onclick="showPage('tasks','nav-tasks')">
+    <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <span>Taken</span>
+  </button>
+  <div class="nav-mic">
+    <button class="mic-btn" id="mic-btn">
+      <svg id="mic-svg" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+    </button>
+  </div>
+  <button class="nav-btn" id="nav-notes" onclick="showPage('notes','nav-notes')">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    <span>Notities</span>
+  </button>
+  <button class="nav-btn" id="nav-ai" onclick="showPage('ai','nav-ai')">
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="10" x2="9" y2="10"/><line x1="12" y1="10" x2="12" y2="10"/><line x1="15" y1="10" x2="15" y2="10"/></svg>
+    <span>AI</span>
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+const VOICE_PARSE=`Je bent een spraak-naar-taak parser voor een operationeel coördinator bij het UMC Utrecht.
+Categorieën: "bev"=Bevoorrading, "bode"=Bode(bloedkweek,medicatie), "pat"=Patiëntenvervoer, "studie"=Studie/accountancy, "prive"=Privé.
+Prioriteit: "hoog"=urgent/vandaag/direct, "middel"=straks(standaard), "laag"=niet urgent.
+Geef ALLEEN een JSON array, geen uitleg, geen markdown:
+[{"tekst":"korte taak","tag":"bev|bode|pat|studie|prive","prio":"hoog|middel|laag","type":"taak|notitie"}]`;
+
+let tasks=[],notes=[],teamTasks={bev:[],bode:[],pat:[]},chatHistory=[],recognition=null,isRec=false;
+let userName='';
+
+function getSystem(){return`Je bent de persoonlijke AI-assistent van ${userName}, een operationeel coördinator bij het UMC Utrecht die ook accountancy studeert. Teams: Bevoorrading (magazijnen,afdelingen), Bode (bloedkweek,medicatietransport), Patiëntenvervoer. Wees direct, praktisch, kort. Max 3-4 zinnen tenzij gevraagd. Altijd Nederlands.`;}
+
+function finishOnboarding(){
+  const v=document.getElementById('onboarding-input').value.trim();
+  if(!v)return;
+  userName=v;
+  try{localStorage.setItem('cc_name',userName);}catch(e){}
+  document.getElementById('onboarding').style.display='none';
+  document.getElementById('main-app').style.display='flex';
+  applyName();
+}
+
+function applyName(){
+  document.getElementById('user-name-chip').textContent=userName;
+  const firstMsg=document.querySelector('#chat-msgs .bubble');
+  if(firstMsg)firstMsg.textContent=`Hey ${userName}! Ik ben jouw persoonlijke assistent. Hoe kan ik je vandaag helpen?`;
+}
+
+function editName(){
+  const nieuw=prompt('Verander je naam:',userName);
+  if(nieuw&&nieuw.trim()){
+    userName=nieuw.trim();
+    try{localStorage.setItem('cc_name',userName);}catch(e){}
+    applyName();
+  }
+}
+
+function save(){try{localStorage.setItem('cc_t',JSON.stringify(tasks));localStorage.setItem('cc_n',JSON.stringify(notes));localStorage.setItem('cc_tm',JSON.stringify(teamTasks));}catch(e){}}
+function load(){
+  try{
+    const t=localStorage.getItem('cc_t');if(t)tasks=JSON.parse(t);
+    const n=localStorage.getItem('cc_n');if(n)notes=JSON.parse(n).map(x=>({...x,time:new Date(x.time)}));
+    const tm=localStorage.getItem('cc_tm');if(tm)teamTasks=JSON.parse(tm);
+  }catch(e){}
+}
+
+function showPage(id,navId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(navId)document.getElementById(navId).classList.add('active');
+}
+
+function setIntentie(){
+  const v=document.getElementById('intentie-input').value.trim();if(!v)return;
+  const d=document.getElementById('intentie-display');d.textContent=v;d.classList.add('set');
+  document.getElementById('intentie-input').value='';
+}
+
+const tagLabels={bev:'Bevoorrading',bode:'Bode',pat:'Patiëntenvervoer',studie:'Studie',prive:'Privé'};
+const prioColor={hoog:'#E24B4A',middel:'#EF9F27',laag:'#639922'};
+
+function checkSVG(){return`<svg viewBox="0 0 24 24" width="12" height="12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;}
+
+function taskHTML(t,pill=true){
+  return`<div class="task-item">
+    <div class="task-check${t.done?' done':''}" onclick="toggleTask(${t.id})">${t.done?checkSVG():''}</div>
+    <div style="flex:1">
+      <div class="task-text${t.done?' done':''}">${t.text}</div>
+      <div class="task-meta">
+        ${pill?`<span class="pill pill-${t.tag}">${tagLabels[t.tag]}</span>`:''}
+        <span class="prio-dot" style="background:${prioColor[t.prio]}"></span>
+        <span>${t.prio}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function addTask(){
+  const inp=document.getElementById('task-input');if(!inp.value.trim())return;
+  tasks.push({id:Date.now(),text:inp.value.trim(),tag:document.getElementById('task-tag').value,prio:document.getElementById('task-prio').value,done:false});
+  inp.value='';save();renderTasks();
+}
+function toggleTask(id){const t=tasks.find(x=>x.id===id);if(t){t.done=!t.done;save();renderTasks();}}
+
+function renderTasks(){
+  const cats={bev:[],bode:[],pat:[],studie:[],prive:[]};
+  tasks.forEach(t=>{if(cats[t.tag])cats[t.tag].push(t);});
+  ['bev','bode','pat'].forEach(c=>{const el=document.getElementById('tasks-'+c);if(el)el.innerHTML=cats[c].length?cats[c].map(t=>taskHTML(t,false)).join(''):'<div class="empty-team">Geen taken</div>';});
+  ['studie','prive'].forEach(c=>{const el=document.getElementById('tasks-'+c);if(el)el.innerHTML=cats[c].length?cats[c].map(t=>taskHTML(t,false)).join(''):'<span style="font-size:13px;color:var(--text-secondary)">Geen taken.</span>';});
+  document.getElementById('stat-open').textContent=tasks.filter(t=>!t.done).length;
+  document.getElementById('stat-done').textContent=tasks.filter(t=>t.done).length;
+  const top=[...tasks.filter(t=>!t.done&&t.prio==='hoog'),...tasks.filter(t=>!t.done&&t.prio==='middel'),...tasks.filter(t=>!t.done&&t.prio==='laag')].slice(0,5);
+  document.getElementById('home-tasks').innerHTML=top.length?top.map(t=>taskHTML(t,true)).join(''):'<span style="font-size:13px;color:var(--text-secondary)">Geen open taken. Goed bezig!</span>';
+}
+
+function addTeamTask(team){const inp=document.getElementById(team+'-input');if(!inp.value.trim())return;teamTasks[team].push({id:Date.now(),text:inp.value.trim(),done:false});inp.value='';save();renderTeamTasks();}
+function toggleTeamTask(team,id){const t=teamTasks[team].find(x=>x.id===id);if(t){t.done=!t.done;save();renderTeamTasks();}}
+function renderTeamTasks(){
+  ['bev','bode','pat'].forEach(team=>{
+    const el=document.getElementById('team-'+team+'-tasks');if(!el)return;
+    el.innerHTML=teamTasks[team].length?teamTasks[team].map(t=>`<div class="task-item"><div class="task-check${t.done?' done':''}" onclick="toggleTeamTask('${team}',${t.id})">${t.done?checkSVG():''}</div><div class="task-text${t.done?' done':''}" style="flex:1">${t.text}</div></div>`).join(''):'<span style="font-size:13px;color:var(--text-secondary)">Geen actiepunten.</span>';
+  });
+}
+
+function saveNote(){const inp=document.getElementById('note-input');if(!inp.value.trim())return;notes.unshift({text:inp.value.trim(),time:new Date()});inp.value='';save();renderNotes();}
+function saveQuickNote(){const inp=document.getElementById('quick-note-input');if(!inp.value.trim())return;notes.unshift({text:inp.value.trim(),time:new Date()});inp.value='';save();renderNotes();}
+function renderNotes(){const el=document.getElementById('notes-list');el.innerHTML=notes.length?notes.map(n=>`<div class="note-item"><div>${n.text}</div><div class="note-time">${new Date(n.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</div></div>`).join(''):'<span style="font-size:13px;color:var(--text-secondary)">Nog geen notities.</span>';}
+
+// Voice
+const micOffSVG=`<svg viewBox="0 0 24 24" width="22" height="22" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`;
+const micOnSVG=`<svg viewBox="0 0 24 24" width="22" height="22" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>`;
+
+function setVoiceBar(msg,cls){const el=document.getElementById('voice-bar');el.textContent=msg;el.className='voice-bar'+(msg?' show':'')+(cls?' '+cls:'');}
+
+function setupVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+  recognition=new SR();recognition.lang='nl-NL';recognition.continuous=false;recognition.interimResults=true;
+  recognition.onresult=e=>{const t=Array.from(e.results).map(r=>r[0].transcript).join('');setVoiceBar('"'+t+'"','listening');};
+  recognition.onend=()=>{
+    if(!isRec)return;isRec=false;
+    document.getElementById('mic-btn').classList.remove('recording');
+    document.getElementById('mic-btn').innerHTML=micOnSVG;
+    const txt=document.getElementById('voice-bar').textContent.replace(/^"|"$/g,'');
+    if(txt&&txt.length>2&&txt!=='Luisteren...')processVoice(txt);else setVoiceBar('','');
+  };
+  recognition.onerror=e=>{isRec=false;document.getElementById('mic-btn').classList.remove('recording');document.getElementById('mic-btn').innerHTML=micOnSVG;if(e.error!=='aborted'){setVoiceBar('Kon niet opnemen','');setTimeout(()=>setVoiceBar('',''),2000);}};
+}
+function startRec(){if(!recognition)setupVoice();if(!recognition||isRec)return;isRec=true;document.getElementById('mic-btn').classList.add('recording');document.getElementById('mic-btn').innerHTML=micOffSVG;setVoiceBar('Luisteren...','listening');try{recognition.start();}catch(e){}}
+function stopRec(){if(!isRec)return;try{recognition.stop();}catch(e){}}
+
+async function processVoice(transcript){
+  setVoiceBar('Verwerken...','processing');
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:VOICE_PARSE,messages:[{role:'user',content:transcript}]})});
+    const data=await res.json();
+    const raw=data.content?.find(b=>b.type==='text')?.text||'[]';
+    const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    parsed.forEach(item=>{
+      if(item.type==='notitie'){notes.unshift({text:item.tekst,time:new Date()});renderNotes();}
+      else tasks.push({id:Date.now()+Math.random(),text:item.tekst,tag:item.tag||'prive',prio:item.prio||'middel',done:false});
+    });
+    save();renderTasks();setVoiceBar('','');
+    showToast(parsed.length===1?'Toegevoegd: '+parsed[0].tekst:parsed.length+' items toegevoegd','success');
+  }catch(e){setVoiceBar('','');showToast('Verwerking mislukt','error');}
+}
+
+async function sendChat(){
+  const inp=document.getElementById('chat-input');const msg=inp.value.trim();if(!msg)return;
+  inp.value='';appendMsg('user',msg);chatHistory.push({role:'user',content:msg});
+  const typing=appendTyping();
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:getSystem(),messages:chatHistory})});
+    const data=await res.json();typing.remove();
+    const reply=data.content?.find(b=>b.type==='text')?.text||'Er ging iets mis.';
+    chatHistory.push({role:'assistant',content:reply});appendMsg('ai',reply);
+  }catch(e){typing.remove();appendMsg('ai','Verbindingsfout.');}
+}
+function appendMsg(role,text){const msgs=document.getElementById('chat-msgs');const div=document.createElement('div');div.className='msg '+role;div.innerHTML=role==='ai'?`<div class="avatar">AI</div><div class="bubble">${text}</div>`:`<div class="bubble">${text}</div>`;msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;return div;}
+function appendTyping(){const msgs=document.getElementById('chat-msgs');const div=document.createElement('div');div.className='msg ai';div.innerHTML=`<div class="avatar">AI</div><div class="bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;return div;}
+
+function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>{t.className='toast '+type;},3000);}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const mic=document.getElementById('mic-btn');
+  mic.addEventListener('mousedown',e=>{e.preventDefault();startRec();});
+  mic.addEventListener('mouseup',e=>{e.preventDefault();stopRec();});
+  mic.addEventListener('mouseleave',()=>{if(isRec)stopRec();});
+  mic.addEventListener('touchstart',e=>{e.preventDefault();startRec();},{passive:false});
+  mic.addEventListener('touchend',e=>{e.preventDefault();stopRec();},{passive:false});
+  mic.addEventListener('touchcancel',()=>{if(isRec)stopRec();});
+  setupVoice();load();renderTasks();renderNotes();renderTeamTasks();
+  document.getElementById('header-date').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+  // Naam ophalen
+  try{const n=localStorage.getItem('cc_name');if(n){userName=n;document.getElementById('onboarding').style.display='none';document.getElementById('main-app').style.display='flex';applyName();}else{document.getElementById('onboarding-input').focus();}}catch(e){document.getElementById('onboarding').style.display='none';document.getElementById('main-app').style.display='flex';}
+});
+</script>
+</body>
+</html>
